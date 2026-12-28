@@ -695,7 +695,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_closed_port_is_connection_refused() {
-        let port = TestServer::unused_port().await;
+        let (_socket, port) = TestServer::unused_port();
         let resolver = FakeResolver::new(&[("hooks.example.com", Some(&["127.0.0.1"]))]);
         let e = egress(private_http_policy(), resolver);
         let url = e

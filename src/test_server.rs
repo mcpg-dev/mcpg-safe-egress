@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use tokio::io::{AsyncRead, AsyncReadExt as _, AsyncWrite, AsyncWriteExt as _};
-use tokio::net::TcpListener;
+use tokio::net::{TcpListener, TcpSocket};
 use tokio::sync::Mutex;
 use tokio::task::JoinHandle;
 use tokio_rustls::TlsAcceptor;
@@ -134,10 +134,13 @@ impl TestServer {
         self.server_names.lock().await.clone()
     }
 
-    /// A port nothing listens on.
-    pub(crate) async fn unused_port() -> u16 {
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        listener.local_addr().unwrap().port()
+    /// A port that refuses connections. The socket is bound and does not
+    /// listen; it keeps the port as long as the caller holds it.
+    pub(crate) fn unused_port() -> (TcpSocket, u16) {
+        let socket = TcpSocket::new_v4().unwrap();
+        socket.bind("127.0.0.1:0".parse().unwrap()).unwrap();
+        let port = socket.local_addr().unwrap().port();
+        (socket, port)
     }
 
     pub(crate) fn port(&self) -> u16 {
